@@ -1,0 +1,26 @@
+# 환경변수 (API 키 포함 - 절대 커밋 금지)
+.env
+
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# DB 파일
+*.db
+*.sqlite
+
+# 빌드 결과물
+dist/
+build/
+*.egg-info/
+
+# IDE
+.vscode/
+.idea/
+
+# macOS
+.DS_Store

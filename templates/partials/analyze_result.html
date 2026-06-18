@@ -1,0 +1,51 @@
+{% if tasks %}
+<form hx-post="/schedule/save" hx-target="#task-list">
+  <input type="hidden" name="source_text" value="{{ source_text }}">
+  <input type="hidden" name="client" value="{{ selected_client }}">
+  <div class="border border-blue-100 rounded-lg overflow-hidden">
+    <div class="bg-blue-50 px-4 py-2.5 flex items-center justify-between">
+      <span class="text-sm font-medium text-blue-700">{{ tasks|length }}개 업무 추출됨</span>
+      {% if selected_client %}
+        <span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-medium">
+          {{ selected_client }}
+        </span>
+      {% endif %}
+    </div>
+    <div class="divide-y divide-gray-100">
+      {% for task in tasks %}
+      <div class="p-3 space-y-2">
+        <input type="text" name="title" value="{{ task.title }}"
+          class="w-full text-sm font-medium border border-gray-200 rounded px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500">
+        <div class="grid grid-cols-2 gap-2">
+          <input type="date" name="deadline" value="{{ task.deadline or '' }}"
+            class="text-xs border border-gray-200 rounded px-2 py-1 focus:outline-none">
+          <select name="priority"
+            class="text-xs border border-gray-200 rounded px-2 py-1 focus:outline-none">
+            <option value="HIGH" {% if task.priority == 'HIGH' %}selected{% endif %}>높음</option>
+            <option value="MEDIUM" {% if task.priority == 'MEDIUM' %}selected{% endif %}>중간</option>
+            <option value="LOW" {% if task.priority == 'LOW' %}selected{% endif %}>낮음</option>
+          </select>
+          <select name="task_type"
+            class="text-xs border border-gray-200 rounded px-2 py-1 focus:outline-none col-span-2">
+            <option {% if task.task_type == '기사작성' %}selected{% endif %}>기사작성</option>
+            <option {% if task.task_type == '디자인' %}selected{% endif %}>디자인</option>
+            <option {% if task.task_type == '캠페인' %}selected{% endif %}>캠페인</option>
+            <option {% if task.task_type == '검수' %}selected{% endif %}>검수</option>
+            <option {% if task.task_type == '회의' %}selected{% endif %}>회의</option>
+            <option {% if task.task_type == '기타' %}selected{% endif %}>기타</option>
+          </select>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="p-3 bg-gray-50">
+      <button type="submit"
+        class="w-full bg-blue-600 text-white text-sm py-2 rounded-lg hover:bg-blue-700">
+        일정 등록하기
+      </button>
+    </div>
+  </div>
+</form>
+{% else %}
+<p class="text-sm text-gray-400 text-center py-4">추출된 일정이 없습니다</p>
+{% endif %}

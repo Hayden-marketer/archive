@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}콘텐츠 검수 - EC21 업무관리{% endblock %}
+{% block page_title %}콘텐츠 검수{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-2 gap-6">
+
+  <!-- 좌측: 입력 -->
+  <div class="space-y-5">
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+      <div class="px-5 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-700">콘텐츠 입력</h3>
+        <p class="text-xs text-gray-400 mt-0.5">기사, 게시글, 광고 문안 등을 입력하세요</p>
+      </div>
+      <div class="p-5">
+        <form hx-post="/content/review"
+              hx-target="#content-result"
+              hx-indicator="#content-spinner">
+          <textarea name="text" required rows="16"
+            class="w-full border border-gray-200 rounded-lg p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="검수할 텍스트를 입력하세요...&#10;&#10;예시:&#10;안녕하새요. 오는 6월 20일(수) 캠페인을 오픈합니다.&#10;함께해요!&#10;100% 성공 보장!"></textarea>
+          <button type="submit"
+            class="mt-3 w-full bg-blue-600 text-white text-sm font-medium py-2.5 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2">
+            <span id="content-spinner" class="htmx-indicator text-xs">검수중...</span>
+            <span>AI 검수 시작</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 검수 이력 -->
+    {% if history %}
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+      <div class="px-5 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-700">최근 검수 이력</h3>
+      </div>
+      <div class="divide-y divide-gray-50">
+        {% for r in history %}
+        <div class="px-5 py-3 flex items-center gap-3 cursor-pointer hover:bg-gray-50"
+             hx-get="/content/review/{{ r.id }}"
+             hx-target="#content-result">
+          <span class="text-lg font-bold
+            {% if r.total_score >= 90 %}text-green-500
+            {% elif r.total_score >= 70 %}text-yellow-500
+            {% else %}text-red-500{% endif %}">
+            {{ r.total_score }}
+          </span>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm text-gray-700 truncate">{{ r.original_text[:50] if r.original_text else '' }}...</p>
+            <p class="text-xs text-gray-400">{{ r.created_at.strftime('%m/%d %H:%M') }} · {{ risk_labels.get(r.social_risk_level, r.social_risk_level) }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- 우측: 결과 -->
+  <div>
+    <div id="content-result">
+      <div class="bg-white rounded-xl border border-gray-100 shadow-sm h-full flex items-center justify-center py-20">
+        <div class="text-center">
+          <div class="text-4xl mb-3">✅</div>
+          <p class="text-sm text-gray-400">검수 결과가 여기에 표시됩니다</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

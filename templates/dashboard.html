@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}대시보드 - EC21 업무관리{% endblock %}
+{% block page_title %}대시보드{% endblock %}
+
+{% block content %}
+
+<!-- 통계 카드 -->
+<div class="grid grid-cols-4 gap-4 mb-8">
+  <div class="bg-white rounded-xl p-5 border border-gray-100 shadow-sm">
+    <p class="text-xs text-gray-500 mb-1">전체 업무</p>
+    <p class="text-3xl font-bold text-gray-800">{{ total_tasks }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 border border-gray-100 shadow-sm">
+    <p class="text-xs text-gray-500 mb-1">완료</p>
+    <p class="text-3xl font-bold text-green-600">{{ done_tasks }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 border border-gray-100 shadow-sm">
+    <p class="text-xs text-gray-500 mb-1">오늘 마감</p>
+    <p class="text-3xl font-bold text-red-600">{{ today_tasks|length }}</p>
+  </div>
+  <div class="bg-white rounded-xl p-5 border border-gray-100 shadow-sm">
+    <p class="text-xs text-gray-500 mb-1">금주 마감</p>
+    <p class="text-3xl font-bold text-orange-500">{{ week_tasks|length }}</p>
+  </div>
+</div>
+
+<div class="grid grid-cols-2 gap-6 mb-6">
+  <!-- 금주 마감 업무 -->
+  <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+      <h3 class="font-semibold text-gray-700">금주 마감 업무</h3>
+      <a href="/schedule" class="text-xs text-blue-500 hover:underline">전체 보기</a>
+    </div>
+    <div class="p-4 space-y-2">
+      {% if week_tasks %}
+        {% for task in week_tasks %}
+        <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50">
+          <span class="w-2 h-2 rounded-full flex-shrink-0
+            {% if task.priority == 'HIGH' %}bg-red-500{% elif task.priority == 'MEDIUM' %}bg-yellow-500{% else %}bg-gray-400{% endif %}">
+          </span>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-gray-800 truncate">{{ task.title }}</p>
+            {% if task.project_name %}
+              <p class="text-xs text-gray-400">{{ task.project_name }}</p>
+            {% endif %}
+          </div>
+          <span class="text-xs text-gray-400 flex-shrink-0">{{ task.deadline }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-sm text-gray-400 text-center py-6">금주 마감 업무가 없습니다</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- 진행중 업무 -->
+  <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+      <h3 class="font-semibold text-gray-700">진행중 업무</h3>
+      <a href="/schedule" class="text-xs text-blue-500 hover:underline">전체 보기</a>
+    </div>
+    <div class="p-4 space-y-2">
+      {% if progress_tasks %}
+        {% for task in progress_tasks %}
+        <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50">
+          <span class="text-blue-500 text-sm">▶</span>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-gray-800 truncate">{{ task.title }}</p>
+            {% if task.assignee %}
+              <p class="text-xs text-gray-400">담당: {{ task.assignee }}</p>
+            {% endif %}
+          </div>
+          {% if task.deadline %}
+            <span class="text-xs text-gray-400 flex-shrink-0">~{{ task.deadline }}</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-sm text-gray-400 text-center py-6">진행중인 업무가 없습니다</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-2 gap-6">
+  <!-- 최근 검수 결과 -->
+  <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+      <h3 class="font-semibold text-gray-700">최근 검수 결과</h3>
+      <a href="/content" class="text-xs text-blue-500 hover:underline">검수하기</a>
+    </div>
+    <div class="p-4 space-y-2">
+      {% if recent_reviews %}
+        {% for review in recent_reviews %}
+        <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50">
+          <span class="text-2xl font-bold
+            {% if review.total_score >= 90 %}text-green-500
+            {% elif review.total_score >= 70 %}text-yellow-500
+            {% else %}text-red-500{% endif %}">
+            {{ review.total_score }}
+          </span>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm text-gray-700 truncate">{{ review.original_text[:40] }}...</p>
+            <p class="text-xs text-gray-400">{{ review.created_at.strftime('%m/%d %H:%M') }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="text-center py-6">
+          <p class="text-sm text-gray-400 mb-2">검수 이력이 없습니다</p>
+          <a href="/content" class="text-xs text-blue-500 hover:underline">콘텐츠 검수 시작하기</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- 최근 요청서 -->
+  <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+      <h3 class="font-semibold text-gray-700">최근 요청서</h3>
+      <a href="/work-request" class="text-xs text-blue-500 hover:underline">작성하기</a>
+    </div>
+    <div class="p-4 space-y-2">
+      {% if recent_requests %}
+        {% for wr in recent_requests %}
+        <div class="px-3 py-2.5 rounded-lg hover:bg-gray-50">
+          <p class="text-sm font-medium text-gray-800 truncate">{{ wr.subject }}</p>
+          <p class="text-xs text-gray-400">{{ wr.recipient_type }} {{ wr.recipient_name }}님 · {{ wr.created_at.strftime('%m/%d') }}</p>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="text-center py-6">
+          <p class="text-sm text-gray-400 mb-2">작성된 요청서가 없습니다</p>
+          <a href="/work-request" class="text-xs text-blue-500 hover:underline">요청서 작성하기</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}

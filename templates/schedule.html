@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}일정 관리 - EC21 업무관리{% endblock %}
+{% block page_title %}일정 관리{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-5 gap-6" x-data="{ showAdd: false }">
+
+  <!-- 좌측: AI 분석 + 업무 추가 -->
+  <div class="col-span-2 space-y-5">
+
+    <!-- AI 이메일 분석 -->
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+      <div class="px-5 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-700">AI 일정 추출</h3>
+        <p class="text-xs text-gray-400 mt-0.5">이메일이나 업무 내용을 붙여넣으면 AI가 일정을 추출합니다</p>
+      </div>
+      <div class="p-5">
+        <form hx-post="/schedule/analyze"
+              hx-target="#analyze-result"
+              hx-indicator="#analyze-spinner">
+          <!-- 클라이언트 선택 -->
+          <div class="mb-3">
+            <label class="text-xs text-gray-500 font-medium mb-1.5 block">클라이언트 선택</label>
+            <div class="flex flex-wrap gap-1.5">
+              <label class="cursor-pointer">
+                <input type="radio" name="client" value="" class="sr-only peer" checked>
+                <span class="peer-checked:bg-gray-800 peer-checked:text-white text-gray-500 bg-gray-100 hover:bg-gray-200 text-xs px-3 py-1.5 rounded-full transition-colors font-medium">
+                  미지정
+                </span>
+              </label>
+              {% for c in clients %}
+              <label class="cursor-pointer">
+                <input type="radio" name="client" value="{{ c }}" class="sr-only peer">
+                <span class="peer-checked:bg-gray-800 peer-checked:text-white text-gray-500 bg-gray-100 hover:bg-gray-200 text-xs px-3 py-1.5 rounded-full transition-colors font-medium">
+                  {{ c }}
+                </span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          <textarea name="text"
+            class="w-full border border-gray-200 rounded-lg p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+            rows="7"
+            placeholder="예시:&#10;6월 22일까지 취재본 제출&#10;6월 25일 썸네일 제작 완료&#10;6월 30일 최종 업로드"></textarea>
+          <button type="submit"
+            class="mt-3 w-full bg-blue-600 text-white text-sm font-medium py-2.5 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2">
+            <span id="analyze-spinner" class="htmx-indicator text-xs">분석중...</span>
+            <span>AI 분석하기</span>
+          </button>
+        </form>
+        <div id="analyze-result" class="mt-4"></div>
+      </div>
+    </div>
+
+    <!-- 업무 직접 추가 -->
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+      <button @click="showAdd = !showAdd"
+        class="w-full px-5 py-4 text-left flex items-center justify-between">
+        <span class="font-semibold text-gray-700">업무 직접 추가</span>
+        <span x-text="showAdd ? '▲' : '▼'" class="text-gray-400 text-xs"></span>
+      </button>
+      <div x-show="showAdd" x-cloak class="px-5 pb-5">
+        <form hx-post="/schedule/task/add"
+              hx-target="#task-list"
+              @htmx:after-request="showAdd = false; $el.reset()">
+          <div class="space-y-3">
+            <input type="text" name="title" required placeholder="업무명 *"
+              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="text" name="project_name" placeholder="프로젝트명"
+              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="text" name="assignee" placeholder="담당자"
+              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="date" name="deadline"
+              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <select name="client"
+              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">클라이언트 선택 (선택사항)</option>
+              {% for c in clients %}
+              <option value="{{ c }}">{{ c }}</option>
+              {% endfor %}
+            </select>
+            <div class="grid grid-cols-2 gap-2">
+              <select name="priority"
+                class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="HIGH">높음</option>
+                <option value="MEDIUM" selected>중간</option>
+                <option value="LOW">낮음</option>
+              </select>
+              <select name="task_type"
+                class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option>기사작성</option>
+                <option>디자인</option>
+                <option>캠페인</option>
+                <option>검수</option>
+                <option>회의</option>
+                <option selected>기타</option>
+              </select>
+            </div>
+            <button type="submit"
+              class="w-full bg-gray-800 text-white text-sm font-medium py-2.5 rounded-lg hover:bg-gray-900 transition-colors">
+              추가
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 우측: 업무 목록 -->
+  <div class="col-span-3">
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+      <div class="px-6 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-700">전체 업무 목록</h3>
+      </div>
+      <div id="task-list" class="divide-y divide-gray-50">
+        {% include "partials/task_list.html" %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

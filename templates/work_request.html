@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}업무 요청서 - EC21 업무관리{% endblock %}
+{% block page_title %}업무 요청서 작성{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-2 gap-6">
+
+  <!-- 좌측: 입력 -->
+  <div class="space-y-5">
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+      <div class="px-5 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-700">업무 내용 입력</h3>
+        <p class="text-xs text-gray-400 mt-0.5">이메일, 회의록, 메모 등을 입력하면 AI가 요청서를 자동 작성합니다</p>
+      </div>
+      <div class="p-5">
+        <form id="wr-form"
+              hx-post="/work-request/generate"
+              hx-target="#wr-result"
+              hx-indicator="#wr-spinner">
+          <div class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">수신자 유형 *</label>
+                <select name="recipient_type" required
+                  class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  {% for rt in recipient_types %}
+                  <option value="{{ rt }}">{{ rt }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">수신자 이름 *</label>
+                <input type="text" name="recipient_name" required placeholder="홍길동"
+                  class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-gray-500 mb-1">업무 내용 *</label>
+              <textarea name="content" required rows="12"
+                class="w-full border border-gray-200 rounded-lg p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="예시:&#10;7월 프로모션 배너 제작 필요&#10;사이즈: 1200x628px&#10;컨셉: 여름 청량감&#10;마감: 6월 25일&#10;참고: 지난달 배너 스타일 유지"></textarea>
+            </div>
+            <button type="submit"
+              class="w-full bg-blue-600 text-white text-sm font-medium py-2.5 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2">
+              <span id="wr-spinner" class="htmx-indicator text-xs">생성중...</span>
+              <span>요청서 자동 생성</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 최근 작성 이력 -->
+    {% if history %}
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+      <div class="px-5 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-700">최근 작성 이력</h3>
+      </div>
+      <div class="divide-y divide-gray-50">
+        {% for wr in history %}
+        <div class="px-5 py-3">
+          <p class="text-sm font-medium text-gray-700 truncate">{{ wr.subject }}</p>
+          <p class="text-xs text-gray-400 mt-0.5">{{ wr.recipient_type }} {{ wr.recipient_name }}님 · {{ wr.created_at.strftime('%m/%d %H:%M') }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- 우측: 결과 -->
+  <div>
+    <div id="wr-result">
+      <div class="bg-white rounded-xl border border-gray-100 shadow-sm h-full flex items-center justify-center py-20">
+        <div class="text-center">
+          <div class="text-4xl mb-3">✉️</div>
+          <p class="text-sm text-gray-400">요청서를 생성하면 여기에 표시됩니다</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

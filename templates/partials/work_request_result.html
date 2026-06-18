@@ -1,0 +1,28 @@
+<div class="bg-white rounded-xl border border-gray-100 shadow-sm" x-data="{ copied: false }">
+  <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+    <div>
+      <h3 class="font-semibold text-gray-700">생성된 요청서</h3>
+      <p class="text-xs text-gray-400 mt-0.5">{{ recipient_type }} · {{ recipient_name }}님</p>
+    </div>
+    <button @click="
+        navigator.clipboard.writeText(document.getElementById('wr-body').innerText);
+        copied = true;
+        setTimeout(() => copied = false, 2000)
+      "
+      class="text-sm px-4 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors">
+      <span x-show="!copied">복사하기</span>
+      <span x-show="copied" class="text-green-600">복사됨!</span>
+    </button>
+  </div>
+  <div class="p-5 space-y-4">
+    <div>
+      <p class="text-xs text-gray-400 mb-1">제목</p>
+      <p class="text-sm font-semibold text-gray-800 bg-gray-50 rounded-lg px-3 py-2.5">{{ subject }}</p>
+    </div>
+    <div>
+      <p class="text-xs text-gray-400 mb-1">본문</p>
+      <div id="wr-body"
+        class="text-sm text-gray-700 bg-gray-50 rounded-lg px-4 py-4 whitespace-pre-line leading-relaxed">{{ body }}</div>
+    </div>
+  </div>
+</div>

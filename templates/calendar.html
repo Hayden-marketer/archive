@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}캘린더 - EC21 업무관리{% endblock %}
+{% block page_title %}📅 한 눈에 보는 캘린더{% endblock %}
+
+{% block content %}
+{% set dow_labels = ['월', '화', '수', '목', '금', '토', '일'] %}
+
+<div x-data="{ selectedDay: '', selectedTasks: [], showGcal: false }" class="space-y-6">
+
+  <!-- 상단: 탭 -->
+  <div class="flex items-center gap-2 border-b border-gray-200 pb-0">
+    <button @click="showGcal = false"
+      :class="!showGcal ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-400 hover:text-gray-600'"
+      class="px-4 py-2.5 text-sm font-medium -mb-px">
+      업무 캘린더
+    </button>
+    <button @click="showGcal = true"
+      :class="showGcal ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-400 hover:text-gray-600'"
+      class="px-4 py-2.5 text-sm font-medium -mb-px flex items-center gap-1.5">
+      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11zM7 11h5v5H7z"/></svg>
+      Google 캘린더 보기
+    </button>
+  </div>
+
+  <!-- ── 업무 캘린더 ── -->
+  <div x-show="!showGcal" x-cloak>
+    <div class="grid grid-cols-1 xl:grid-cols-4 gap-6">
+
+      <!-- 달력 영역 -->
+      <div class="xl:col-span-3">
+        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+          <!-- 월 네비게이션 -->
+          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+            <a href="/calendar-view?year={{ prev_y }}&month={{ prev_m }}&client_filter={{ client_filter }}"
+               class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition-colors">
+              ‹
+            </a>
+            <h2 class="text-lg font-bold text-gray-800">{{ year }}년 {{ month_name }}</h2>
+            <a href="/calendar-view?year={{ next_y }}&month={{ next_m }}&client_filter={{ client_filter }}"
+               class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition-colors">
+              ›
+            </a>
+          </div>
+
+          <!-- 클라이언트 필터 -->
+          <div class="px-6 py-3 border-b border-gray-100 flex items-center gap-2 flex-wrap">
+            <a href="/calendar-view?year={{ year }}&month={{ month }}"
+               class="px-3 py-1 rounded-full text-xs font-medium transition-colors
+                      {% if not client_filter %}bg-gray-800 text-white{% else %}bg-gray-100 text-gray-500 hover:bg-gray-200{% endif %}">
+              전체
+            </a>
+            {% for c in clients %}
+            <a href="/calendar-view?year={{ year }}&month={{ month }}&client_filter={{ c }}"
+               class="px-3 py-1 rounded-full text-xs font-medium transition-colors
+                      {% if client_filter == c %}{{ client_badge_colors.get(c, 'bg-gray-800 text-white') }}{% else %}bg-gray-100 text-gray-500 hover:bg-gray-200{% endif %}">
+              {{ c }}
+            </a>
+            {% endfor %}
+          </div>
+
+          <!-- 요일 헤더 -->
+          <div class="grid grid-cols-7 border-b border-gray-100">
+            {% for d in dow_labels %}
+            <div class="py-2 text-center text-xs font-semibold
+                        {% if loop.index >= 6 %}text-red-400{% else %}text-gray-400{% endif %}">
+              {{ d }}
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- 날짜 그리드 -->
+          <div class="grid grid-cols-7">
+            {% for week in weeks %}
+              {% for day in week %}
+                {% set ds = day.strftime('%Y-%m-%d') %}
+                {% set day_tasks = task_map.get(ds, []) %}
+                {% set is_today = ds == today %}
+                {% set is_current_month = day.month == month %}
+                <div
+                  @click="selectedDay = '{{ ds }}'; selectedTasks = {{ day_tasks | map(attribute='title') | list | tojson }}"
+                  class="min-h-[88px] p-2 border-b border-r border-gray-100 cursor-pointer
+                         hover:bg-blue-50 transition-colors relative
+                         {% if not is_current_month %}bg-gray-50{% endif %}
+                         {% if selectedDay == '{{ ds }}' %}ring-2 ring-inset ring-blue-400{% endif %}">
+
+                  <!-- 날짜 숫자 -->
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-semibold w-6 h-6 flex items-center justify-center rounded-full
+                                 {% if is_today %}bg-blue-600 text-white
+                                 {% elif day.weekday() >= 5 %}text-red-400
+                                 {% elif is_current_month %}text-gray-700
+                                 {% else %}text-gray-300{% endif %}">
+                      {{ day.day }}
+                    </span>
+                    {% if day_tasks|length > 3 %}
+                      <span class="text-xs text-gray-400">+{{ day_tasks|length - 2 }}</span>
+                    {% endif %}
+                  </div>
+
+                  <!-- 업무 칩 (최대 3개) -->
+                  <div class="space-y-0.5">
+                    {% for task in day_tasks[:3] %}
+                    <div class="text-xs px-1.5 py-0.5 rounded truncate
+                                {% if task.client %}{{ client_badge_colors.get(task.client, 'bg-gray-100 text-gray-600') }}
+                                {% else %}bg-gray-100 text-gray-600{% endif %}">
+                      {% if day_tasks|length > 3 and loop.index == 3 %}
+                        {{ task.title[:8] }}···
+                      {% else %}
+                        {{ task.title[:14] }}{% if task.title|length > 14 %}…{% endif %}
+                      {% endif %}
+                    </div>
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endfor %}
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- 우측 사이드 -->
+      <div class="xl:col-span-1 space-y-4">
+
+        <!-- 선택된 날짜 업무 -->
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-gray-100">
+            <h3 class="text-sm font-semibold text-gray-700" x-text="selectedDay ? selectedDay + ' 업무' : '날짜를 클릭하세요'"></h3>
+          </div>
+          <div class="p-3 space-y-2 min-h-[80px]">
+            <template x-for="t in selectedTasks" :key="t">
+              <div class="text-xs bg-gray-50 rounded px-2 py-1.5 text-gray-700" x-text="t"></div>
+            </template>
+            <p x-show="selectedTasks.length === 0" class="text-xs text-gray-400 py-4 text-center">업무가 없습니다</p>
+          </div>
+        </div>
+
+        <!-- 이번 달 클라이언트별 현황 -->
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-gray-100">
+            <h3 class="text-sm font-semibold text-gray-700">{{ month_name }} 클라이언트별</h3>
+            <p class="text-xs text-gray-400 mt-0.5">총 {{ total_month_tasks }}건</p>
+          </div>
+          <div class="p-3 space-y-2">
+            {% for client, count in client_counts.items() | sort(attribute='1', reverse=True) %}
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <div class="w-2 h-2 rounded-full {{ client_dot_colors.get(client, 'bg-gray-400') }}"></div>
+                <span class="text-xs text-gray-600">{{ client }}</span>
+              </div>
+              <span class="text-xs font-semibold text-gray-800">{{ count }}건</span>
+            </div>
+            {% else %}
+            <p class="text-xs text-gray-400 text-center py-2">이번 달 업무 없음</p>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- 색상 범례 -->
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+          <p class="text-xs font-semibold text-gray-500 mb-3">클라이언트 색상</p>
+          <div class="space-y-1.5">
+            {% for c in clients %}
+            <div class="flex items-center gap-2">
+              <div class="w-2.5 h-2.5 rounded-sm {{ client_dot_colors.get(c, 'bg-gray-400') }}"></div>
+              <span class="text-xs text-gray-600">{{ c }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Google 캘린더 뷰 ── -->
+  <div x-show="showGcal" x-cloak>
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-gray-800">Google 캘린더</h3>
+          <p class="text-xs text-gray-400 mt-0.5">raweatraweat@gmail.com</p>
+        </div>
+        <a href="https://calendar.google.com" target="_blank"
+           class="text-xs text-blue-600 hover:text-blue-800 flex items-center gap-1">
+          새 탭에서 열기 ↗
+        </a>
+      </div>
+      <div class="p-0">
+        <iframe
+          src="https://calendar.google.com/calendar/embed?src=raweatraweat%40gmail.com&ctz=Asia%2FSeoul&wkst=2&bgcolor=%23ffffff&showTitle=0&showNav=1&showDate=1&showPrint=0&showTabs=1&showCalendars=1&showTz=0&hl=ko"
+          style="border: 0"
+          width="100%"
+          height="700"
+          frameborder="0"
+          scrolling="no"
+          class="block">
+        </iframe>
+      </div>
+    </div>
+    <p class="text-xs text-gray-400 mt-3 text-center">
+      ※ Google 계정(raweatraweat@gmail.com)으로 Chrome에 로그인되어 있어야 정상 표시됩니다
+    </p>
+  </div>
+
+</div>
+{% endblock %}
